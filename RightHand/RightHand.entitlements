@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The RightHand host is not sandboxed: it does the file work the Finder menu asks for (new files, moves,
+  copies, links, checksums) anywhere the person right-clicks, and runs the person's own scripts with their
+  shell environment. Hardened Runtime is on, with no exceptions. See docs/Permissions.md.
+  - application-groups: the menu snapshot and the request folder shared with the Finder extension.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(RIGHTHAND_APP_GROUP)</string>
+	</array>
+</dict>
+</plist>

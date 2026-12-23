@@ -1,0 +1,32 @@
+// RightHand build settings shared by every target and configuration.
+#include "Version.xcconfig"
+
+// Identity: the one place for the bundle ID, App Group and URL scheme (mirrored in
+// Packages/RightHandCore/Sources/RightHandCore/Identity.swift, checked by a unit test).
+RIGHTHAND_BUNDLE_ID = com.macloving.righthand
+// Team-prefixed App Group: macOS authorizes it from the code signature alone. A group.-style ID would need a
+// provisioning profile that lists it, which automatic signing doesn't create for this Mac app (docs/DECISIONS.md).
+RIGHTHAND_APP_GROUP = YOURTEAMID.com.macloving.righthand
+RIGHTHAND_URL_SCHEME = righthand
+
+MACOSX_DEPLOYMENT_TARGET = 26.0
+// Apple silicon only.
+ARCHS = arm64
+EXCLUDED_ARCHS = x86_64
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_TREAT_WARNINGS_AS_ERRORS = YES
+
+// Automatic signing with the stable Apple Development identity, so macOS keeps permissions across rebuilds.
+// Macloving releases re-sign with Developer ID.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = YES
+DEAD_CODE_STRIPPING = YES
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+ENABLE_DEBUG_DYLIB = NO
+CLANG_ENABLE_OBJC_ARC = YES
+LOCALIZATION_PREFERS_STRING_CATALOGS = YES
