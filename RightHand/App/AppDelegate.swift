@@ -21,6 +21,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         #endif
+        // As the unit tests' host, never read or write the person's settings or the shared folder.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("RightHandTests-\(UUID().uuidString)", isDirectory: true)
+            model = AppModel(locations: RightHandLocations(shared: scratch, support: scratch), fixtureMode: true)
+            super.init()
+            return
+        }
         guard let locations = RightHandLocations.standard() else {
             // Without the App Group the extension can't be reached; keep running so the editor can say so.
             let fallback = FileManager.default.temporaryDirectory.appendingPathComponent("RightHand", isDirectory: true)

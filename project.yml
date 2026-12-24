@@ -29,8 +29,7 @@ settings:
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    exactVersion: 2.9.0
-  # A local MaclovingKit checkout next to this repo.
+    from: 2.11.1
   MaclovingKit:
     url: https://github.com/maclovingapp-org/macloving-kit
     from: 1.0.0

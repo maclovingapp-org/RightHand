@@ -99,7 +99,7 @@ final class FinderSync: FIFinderSync, @unchecked Sendable {
     /// directory URLs; anything else is checked with one cached metadata lookup, skipped for huge selections.
     private func currentContext(for kind: FIMenuKind) -> SelectionContext {
         let controller = FIFinderSyncController.default()
-        let folder = controller.targetedURL()?.path ?? NSHomeDirectory()
+        let folder = controller.targetedURL()?.path ?? PathFormatter.home
         let selected = controller.selectedItemURLs() ?? []
         let useItems: Bool
         switch kind {
@@ -110,8 +110,8 @@ final class FinderSync: FIFinderSync, @unchecked Sendable {
         guard useItems else { return .background(folder) }
         let checkDisk = selected.count <= 200
         let items = selected.map { url -> PathItem in
+            guard checkDisk else { return PathItem(path: url.path, isFolder: url.hasDirectoryPath && url.pathExtension.isEmpty) }
             if url.hasDirectoryPath { return PathItem(path: url.path, isFolder: !isPackage(url)) }
-            guard checkDisk else { return PathItem(path: url.path, isFolder: url.pathExtension.isEmpty) }
             let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
             return PathItem(path: url.path, isFolder: (values?.isDirectory ?? false) && !(values?.isPackage ?? false))
         }

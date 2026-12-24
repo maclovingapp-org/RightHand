@@ -334,15 +334,12 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					734E72044561E998FA49EAAA = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					CC953AC82F9EA7B7F97D7C0B = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					D3B024FF82E572B6B123495F = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -357,7 +354,7 @@
 			mainGroup = C91B3CDD78677DB3788CF51B;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				BEB437579136471D844AE15A /* XCRemoteSwiftPackageReference "macloving-kit" */,
+				B803741F3E5324E554132864 /* XCRemoteSwiftPackageReference "MaclovingKit" */,
 				0D174A4195F2CE24A3450D49 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				50CA70304FC6DFCB5378685C /* XCLocalSwiftPackageReference "Packages/RightHandCore" */,
 			);
@@ -732,11 +729,11 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
 			requirement = {
-				kind = exactVersion;
-				version = 2.9.0;
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.1;
 			};
 		};
-		BEB437579136471D844AE15A /* XCRemoteSwiftPackageReference "macloving-kit" */ = {
+		B803741F3E5324E554132864 /* XCRemoteSwiftPackageReference "MaclovingKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/maclovingapp-org/macloving-kit";
 			requirement = {
@@ -749,7 +746,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		1E08444E3C26B7C878175EB7 /* MaclovingOnboarding */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = BEB437579136471D844AE15A /* XCRemoteSwiftPackageReference "macloving-kit" */;
+			package = B803741F3E5324E554132864 /* XCRemoteSwiftPackageReference "MaclovingKit" */;
 			productName = MaclovingOnboarding;
 		};
 		6762860D7FDD625D206A3055 /* Sparkle */ = {
@@ -767,7 +764,7 @@
 		};
 		C4C3B593D71E4688F9554BCC /* MaclovingKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = BEB437579136471D844AE15A /* XCRemoteSwiftPackageReference "macloving-kit" */;
+			package = B803741F3E5324E554132864 /* XCRemoteSwiftPackageReference "MaclovingKit" */;
 			productName = MaclovingKit;
 		};
 		EE47B2955AD3A8B0BF037313 /* RightHandCore */ = {

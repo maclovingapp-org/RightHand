@@ -38,14 +38,20 @@ public struct PathItem: Sendable, Hashable {
 }
 
 public enum PathFormatter {
+    /// The person's home folder. `NSHomeDirectory()` is the sandbox container inside the Finder extension.
+    public static let home: String = {
+        guard let entry = getpwuid(getuid()), let folder = entry.pointee.pw_dir else { return NSHomeDirectory() }
+        return String(cString: folder)
+    }()
+
     /// Formats the items. Several paths for Terminal are joined with spaces, ready to paste into a command;
     /// every other form puts one item per line.
-    public static func format(_ items: [PathItem], as format: PathFormat, home: String = NSHomeDirectory()) -> String {
+    public static func format(_ items: [PathItem], as format: PathFormat, home: String = PathFormatter.home) -> String {
         let parts = items.map { string(for: $0, as: format, home: home) }
         return parts.joined(separator: format == .shellEscaped ? " " : "\n")
     }
 
-    public static func string(for item: PathItem, as format: PathFormat, home: String = NSHomeDirectory()) -> String {
+    public static func string(for item: PathItem, as format: PathFormat, home: String = PathFormatter.home) -> String {
         let path = normalized(item.path)
         switch format {
         case .posix:

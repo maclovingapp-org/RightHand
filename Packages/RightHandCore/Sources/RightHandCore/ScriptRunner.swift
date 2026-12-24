@@ -99,6 +99,8 @@ public enum ScriptRunner {
                     return
                 }
                 let pid = process.processIdentifier
+                // Stopped before it had started: there was nothing to stop then.
+                if state.cancelled { stop(pid: pid, process: process) }
                 DispatchQueue.global().asyncAfter(deadline: .now() + command.timeout) {
                     guard process.isRunning else { return }
                     state.markTimedOut()
@@ -119,10 +121,13 @@ public enum ScriptRunner {
                          timedOut: state.timedOut, cancelled: state.cancelled)
     }
 
+    /// Stops the script and everything it started. `Process` makes the shell the leader of its own process group,
+    /// so the group is exactly that; stopping only the shell would leave a long command running on its own.
     private static func stop(pid: pid_t, process: Process) {
-        process.terminate()
+        guard pid > 1 else { return }
+        if kill(-pid, SIGTERM) != 0 { process.terminate() }
         DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
-            if process.isRunning { kill(pid, SIGKILL) }
+            if kill(-pid, SIGKILL) != 0, process.isRunning { kill(pid, SIGKILL) }
         }
     }
 }

@@ -75,7 +75,7 @@ public struct RequestQueue: Sendable {
         try? FileManager.default.removeItem(at: file)
         if let format = JSONCoding.format(of: data), format > ActionRequest.currentFormat { return .failure(.tooNew(format)) }
         guard let request = try? JSONCoding.decoder.decode(ActionRequest.self, from: data) else { return .failure(.unreadable) }
-        guard now.timeIntervalSince(request.createdAt) <= Self.maximumAge else { return .failure(.expired) }
+        guard abs(now.timeIntervalSince(request.createdAt)) <= Self.maximumAge else { return .failure(.expired) }
         return .success(request)
     }
 

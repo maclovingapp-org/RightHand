@@ -24,9 +24,11 @@ public enum Checksum {
     /// The SHA-256 of one file as lowercase hex. `progress` gets the bytes read so far.
     public static func sha256(of path: String, chunkSize: Int = 1 << 20,
                               progress: @Sendable (Int64) -> Void = { _ in }) async throws -> String {
-        var isDirectory: ObjCBool = false
-        if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue {
-            throw ChecksumError.notAFile(path)
+        var info = stat()
+        if stat(path, &info) == 0 {
+            if info.st_mode & S_IFMT == S_IFDIR { throw ChecksumError.notAFile(path) }
+            // Opening a pipe would wait for someone to write to it.
+            if info.st_mode & S_IFMT != S_IFREG { throw ChecksumError.unreadable(path) }
         }
         guard let handle = FileHandle(forReadingAtPath: path) else { throw ChecksumError.unreadable(path) }
         defer { try? handle.close() }
@@ -34,9 +36,14 @@ public enum Checksum {
         var total: Int64 = 0
         while true {
             try Task.checkCancellation()
-            guard let chunk = try handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
-            hasher.update(data: chunk)
-            total += Int64(chunk.count)
+            // Each chunk is autoreleased: without a pool, a big file ends up in memory almost whole.
+            let count = try autoreleasepool { () throws -> Int in
+                guard let chunk = try handle.read(upToCount: chunkSize) else { return 0 }
+                hasher.update(data: chunk)
+                return chunk.count
+            }
+            if count == 0 { break }
+            total += Int64(count)
             progress(total)
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()

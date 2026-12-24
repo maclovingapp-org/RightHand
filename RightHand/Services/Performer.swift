@@ -163,7 +163,7 @@ final class Performer {
     }
 
     private func paste(into folder: String) async {
-        let items = model.settings.cutItems.filter { FileManager.default.fileExists(atPath: $0) }
+        let items = model.settings.cutItems.filter(FileOperations.exists)
         let missing = model.settings.cutItems.count - items.count
         guard !items.isEmpty else {
             model.record { $0.cutItems = [] }

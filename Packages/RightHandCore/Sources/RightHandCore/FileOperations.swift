@@ -26,14 +26,15 @@ public struct FileOperations: Sendable {
     // MARK: Names
 
     /// A name not yet used in `folder`: "untitled.txt", then "untitled 2.txt", "untitled 3.txt"…
-    /// A name that already ends in a number continues from it ("Draft 2.txt" → "Draft 3.txt").
+    /// A name that already ends in a number continues from it ("Draft 2.txt" → "Draft 3.txt"), unless it looks like
+    /// a year ("Budget 2026.xlsx" → "Budget 2026 2.xlsx", not "Budget 2027.xlsx").
     public static func uniqueName(_ name: String, in folder: String, exists: (String) -> Bool) -> String {
         let candidate = (folder as NSString).appendingPathComponent(name)
         if !exists(candidate) { return name }
         let ext = (name as NSString).pathExtension
         var base = ext.isEmpty ? name : (name as NSString).deletingPathExtension
         var number = 2
-        if let space = base.lastIndex(of: " "), let existing = Int(base[base.index(after: space)...]), existing >= 1, existing < 100_000 {
+        if let space = base.lastIndex(of: " "), let existing = Int(base[base.index(after: space)...]), existing >= 1, existing < 1_000 {
             base = String(base[..<space])
             number = existing + 1
         }
@@ -44,7 +45,7 @@ public struct FileOperations: Sendable {
         }
     }
 
-    static func exists(_ path: String) -> Bool {
+    public static func exists(_ path: String) -> Bool {
         // lstat, so a dangling symbolic link still counts as taken.
         var info = stat()
         return lstat(path, &info) == 0
@@ -59,9 +60,10 @@ public struct FileOperations: Sendable {
         let destination = (folder as NSString).appendingPathComponent(name)
         switch template.source {
         case .empty:
-            guard FileManager.default.createFile(atPath: destination, contents: Data()) else {
-                throw OperationError.failed(destination, "couldn’t be created here.")
-            }
+            // O_EXCL: if a file with this name has appeared since the check, fail instead of emptying it.
+            let descriptor = open(destination, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0o666)
+            guard descriptor >= 0 else { throw OperationError.failed(destination, "couldn’t be created here.") }
+            close(descriptor)
         case let .file(path):
             guard Self.exists(path) else { throw OperationError.missing(path) }
             do { try FileManager.default.copyItem(atPath: path, toPath: destination) }
@@ -88,7 +90,7 @@ public struct FileOperations: Sendable {
     public func conflicts(_ items: [String], in destination: String) -> [String] {
         items.filter { item in
             let target = (destination as NSString).appendingPathComponent((item as NSString).lastPathComponent)
-            return parent(of: item) != PathFormatterNormalized(destination) && Self.exists(target)
+            return !isSameFolder(parent(of: item), PathFormatterNormalized(destination)) && Self.exists(target)
         }
     }
 
@@ -106,12 +108,12 @@ public struct FileOperations: Sendable {
             if isCancelled() { break }
             defer { progress(index + 1) }
             guard Self.exists(item) else { result.failures.append(.missing(item)); continue }
-            if destination == item || destination.hasPrefix(item + "/") {
+            if destination == item || destination.hasPrefix(item + "/") || isInside(destination, item) {
                 result.failures.append(.intoItself(item))
                 continue
             }
             let name = (item as NSString).lastPathComponent
-            let sameFolder = parent(of: item) == destination
+            let sameFolder = isSameFolder(parent(of: item), destination)
             if sameFolder, mode == .move { result.skipped.append(item); continue }
             var target = (destination as NSString).appendingPathComponent(name)
             if Self.exists(target) {
@@ -169,6 +171,28 @@ public struct FileOperations: Sendable {
     }
 
     // MARK: Helpers
+
+    /// Whether two paths are the same folder on disk, however they are written (a link, /tmp and /private/tmp, or
+    /// different capitals).
+    func isSameFolder(_ a: String, _ b: String) -> Bool {
+        if a == b { return true }
+        var first = stat(), second = stat()
+        return stat(a, &first) == 0 && stat(b, &second) == 0 && first.st_dev == second.st_dev && first.st_ino == second.st_ino
+    }
+
+    /// Whether `folder` is `item` or somewhere inside it, on disk. Copying a folder into itself would never end.
+    func isInside(_ folder: String, _ item: String) -> Bool {
+        var target = stat()
+        guard lstat(item, &target) == 0, target.st_mode & S_IFMT == S_IFDIR, let real = realpath(folder, nil) else { return false }
+        defer { free(real) }
+        var path = String(cString: real)
+        while true {
+            var info = stat()
+            if stat(path, &info) == 0, info.st_dev == target.st_dev, info.st_ino == target.st_ino { return true }
+            if path == "/" || path.isEmpty { return false }
+            path = (path as NSString).deletingLastPathComponent
+        }
+    }
 
     func parent(of path: String) -> String {
         PathFormatterNormalized((PathFormatterNormalized(path) as NSString).deletingLastPathComponent)

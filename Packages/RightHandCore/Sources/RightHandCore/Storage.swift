@@ -24,7 +24,10 @@ public struct SettingsStore: Sendable {
     }
 
     public func load(now: Date = Date()) -> LoadResult {
-        guard let data = try? Data(contentsOf: file) else { return .fresh(Self.defaults()) }
+        guard let data = try? Data(contentsOf: file) else {
+            // Only a missing file is a first run. One that is there but can't be read must not be written over.
+            return FileOperations.exists(file.path) ? setAside(now: now) : .fresh(Self.defaults())
+        }
         if let format = JSONCoding.format(of: data), format > RightHandSettings.currentFormat {
             return .tooNew(Self.defaults(), format: format)
         }
@@ -33,12 +36,16 @@ public struct SettingsStore: Sendable {
             settings.normalize()
             return .loaded(settings)
         } catch {
-            let stamp = ISO8601DateFormatter().string(from: now).replacingOccurrences(of: ":", with: "-")
-            let aside = file.deletingLastPathComponent()
-                .appendingPathComponent("Settings (damaged \(stamp)).json")
-            try? FileManager.default.moveItem(at: file, to: aside)
-            return .damaged(Self.defaults(), setAside: aside)
+            return setAside(now: now)
         }
+    }
+
+    private func setAside(now: Date) -> LoadResult {
+        let stamp = ISO8601DateFormatter().string(from: now).replacingOccurrences(of: ":", with: "-")
+        let aside = file.deletingLastPathComponent()
+            .appendingPathComponent("Settings (damaged \(stamp)).json")
+        try? FileManager.default.moveItem(at: file, to: aside)
+        return .damaged(Self.defaults(), setAside: aside)
     }
 
     public func save(_ settings: RightHandSettings) throws {
